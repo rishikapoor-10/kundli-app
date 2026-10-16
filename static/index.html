@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nirayana Kundli & Vedic Astrology Calculation Suite</title>
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Premium Vedic Astrology Theme: Warm Ivory background, Deep Midnight Indigo, Antique Gold accents */
+    :root {
+      --bg-warm: #FAF8F5;
+      --indigo-dark: #0F172A;
+      --indigo-card: #1E293B;
+      --teal-accent: #0D9488;
+      --gold-accent: #D97706;
+      --gold-light: #FEF3C7;
+    }
+    body {
+      background-color: var(--bg-warm);
+      color: #1E293B;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .kundli-grid {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1;
+      border: 2px solid #0F172A;
+      background: #FFFFFF;
+      margin: 0 auto;
+    }
+    .kundli-diamond {
+      stroke: #0F172A;
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .kundli-text {
+      font-size: 11px;
+      fill: #1E293B;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .kundli-hnum {
+      font-size: 10px;
+      fill: #94A3B8;
+      font-weight: 600;
+    }
+    .kundli-planet {
+      font-size: 11px;
+      font-weight: 700;
+      fill: #0F766E;
+    }
+    .tab-active {
+      border-bottom: 2px solid #D97706;
+      color: #0F172A;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-[#0F172A] text-white border-b border-amber-600/30 sticky top-0 z-50 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-lg">
+          ॐ
+        </div>
+        <div>
+          <h1 class="text-lg md:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            Nirayana Kundli <span class="text-xs bg-teal-800 text-teal-200 px-2 py-0.5 rounded-full font-mono">Lahiri • Placidus</span>
+          </h1>
+          <p class="text-xs text-slate-300">Swiss Ephemeris • Rajesh R. Kacha Tables • Parashari Varga • Traditional Upagrahas</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button id="btn-export-pdf" onclick="exportPDF()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 shadow transition">
+          <i data-lucide="download" class="w-4 h-4"></i> Export PDF
+        </button>
+        <button id="btn-export-csv" onclick="exportCSV()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 shadow transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <div class="bg-white border-b border-slate-200 overflow-x-auto">
+    <div class="max-w-7xl mx-auto px-4 flex space-x-1 sm:space-x-6 text-sm py-2">
+      <button onclick="switchTab('birth-details')" id="tab-birth-details" class="tab-link px-3 py-2 tab-active">Birth Details</button>
+      <button onclick="switchTab('overview')" id="tab-overview" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Overview</button>
+      <button onclick="switchTab('d1-kundli')" id="tab-d1-kundli" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">D1 Kundli</button>
+      <button onclick="switchTab('divisional-charts')" id="tab-divisional-charts" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Divisional Charts (D1-D60)</button>
+      <button onclick="switchTab('house-systems')" id="tab-house-systems" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">House Systems</button>
+      <button onclick="switchTab('chandra-kundli')" id="tab-chandra-kundli" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Chandra Kundli</button>
+      <button onclick="switchTab('planetary-positions')" id="tab-planetary-positions" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Planetary Positions</button>
+      <button onclick="switchTab('upagrahas')" id="tab-upagrahas" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Upagrahas (10)</button>
+      <button onclick="switchTab('house-analysis')" id="tab-house-analysis" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">House Analysis & Remedies</button>
+      <button onclick="switchTab('calculation-details')" id="tab-calculation-details" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Calculation Audit</button>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
+
+    <!-- 1. BIRTH DETAILS FORM -->
+    <section id="section-birth-details" class="tab-content block">
+      <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-6 max-w-3xl mx-auto">
+        <h2 class="text-xl font-bold text-slate-800 mb-1 flex items-center gap-2">
+          <i data-lucide="user" class="w-5 h-5 text-amber-600"></i> Birth Details & Astronomical Settings
+        </h2>
+        <p class="text-xs text-slate-500 mb-6">Enter validated birth coordinates. Time of birth is strictly mandatory for accurate Ascendant, RAMC, Placidus cusps, and divisional charts.</p>
+
+        <form id="kundli-form" onsubmit="event.preventDefault(); submitBirthDetails();" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+              <input type="text" id="input-name" required value="Aditya Varma" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+              <select id="input-gender" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+                <option value="Male" selected>Male</option>
+                <option value="Female">Female</option>
+                <option value="Non-Binary">Non-Binary</option>
+                <option value="Not Specified">Prefer not to say</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth (YYYY-MM-DD) *</label>
+              <input type="date" id="input-dob" required value="1992-08-14" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Time of Birth (HH:MM:SS) *</label>
+              <input type="time" step="1" id="input-tob" required value="07:15:00" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Place of Birth *</label>
+              <input type="text" id="input-place" required value="Mumbai, Maharashtra, India" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Latitude (Decimal Degrees, -90 to +90) *</label>
+              <input type="number" step="0.0001" id="input-lat" required value="18.9220" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+              <span id="lat-dms" class="text-[10px] text-slate-400 mt-0.5 block">18° 55' 19" N</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Longitude (Decimal Degrees, -180 to +180) *</label>
+              <input type="number" step="0.0001" id="input-lon" required value="72.8347" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+              <span id="lon-dms" class="text-[10px] text-slate-400 mt-0.5 block">72° 50' 05" E</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Historical Time Zone (IANA) *</label>
+              <select id="input-tz" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+                <option value="Asia/Kolkata" selected>Asia/Kolkata (IST, UTC+05:30)</option>
+                <option value="UTC">UTC (Universal Time)</option>
+                <option value="America/New_York">America/New_York (EST/EDT)</option>
+                <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+                <option value="Europe/London">Europe/London (GMT/BST)</option>
+                <option value="Asia/Dubai">Asia/Dubai (GST, UTC+04:00)</option>
+                <option value="Asia/Singapore">Asia/Singapore (SGT, UTC+08:00)</option>
+                <option value="Australia/Sydney">Australia/Sydney (AEST/AEDT)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Lunar Node Mode (Rahu / Ketu)</label>
+              <select id="input-node-mode" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+                <option value="mean" selected>Mean Node (Traditional standard)</option>
+                <option value="true">True Node (Oscillating true astronomical node)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-4 flex items-center justify-between border-t border-slate-100">
+            <span class="text-xs text-slate-500">Settings: Lahiri Ayanamsha • Placidus House Arc • Internal factor 1.002738</span>
+            <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-6 py-2.5 rounded text-sm shadow flex items-center gap-2 transition">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Generate Nirayana Kundli
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. OVERVIEW DASHBOARD -->
+    <section id="section-overview" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4" id="overview-cards">
+        <!-- Dynamically populated -->
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm flex flex-col items-center">
+          <h3 class="font-bold text-slate-800 text-sm mb-3">D1 Rashi Chart (North Indian)</h3>
+          <div id="overview-chart-preview" class="w-full flex justify-center"></div>
+        </div>
+        <div class="lg:col-span-2 bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 text-sm mb-3 flex items-center justify-between">
+            <span>Primary Core Placements</span>
+            <button onclick="switchTab('planetary-positions')" class="text-xs text-amber-600 hover:underline">View All Positions &rarr;</button>
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b">
+                <tr>
+                  <th class="py-2 px-3">Graha</th>
+                  <th class="py-2 px-3">Nirayana Longitude</th>
+                  <th class="py-2 px-3">Rashi</th>
+                  <th class="py-2 px-3">Nakshatra</th>
+                  <th class="py-2 px-3">D1 House</th>
+                  <th class="py-2 px-3">Bhava Chalit</th>
+                </tr>
+              </thead>
+              <tbody id="overview-planets-table" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overview Key Recommendations -->
+      <div class="bg-amber-50/60 border border-amber-200/80 rounded-lg p-5">
+        <h3 class="font-bold text-slate-900 text-sm mb-2 flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-amber-700"></i> Core Synthesis & Remedial Focus
+        </h3>
+        <p class="text-xs text-slate-700 leading-relaxed mb-4" id="overview-synthesis-summary"></p>
+        <button onclick="switchTab('house-analysis')" class="text-xs bg-amber-700 hover:bg-amber-800 text-white font-medium px-4 py-2 rounded shadow transition">
+          View Complete 8-Column House Analysis & Recommendations
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. D1 KUNDLI CHART -->
+    <section id="section-d1-kundli" class="tab-content hidden space-y-4">
+      <div class="flex items-center justify-between bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">D1 Rashi Chart & Placidus House View</h2>
+          <p class="text-xs text-slate-500">Sidereal Nirayana planetary positions with Lahiri ayanamsha and Placidus cusps.</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <label class="text-xs font-semibold text-slate-700">Chart Style:</label>
+          <select id="chart-style-selector" onchange="renderD1Chart()" class="text-xs border border-slate-300 rounded px-2.5 py-1.5 focus:outline-none">
+            <option value="north" selected>North Indian (Diamond / Bhava-centric)</option>
+            <option value="south">South Indian (Rashi-fixed Box)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col items-center">
+          <div id="d1-chart-container" class="w-full flex justify-center"></div>
+          <div class="text-[11px] text-slate-400 mt-4 text-center">
+            Click any Graha or House to inspect detailed astronomical coordinates and dignities.
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 text-sm mb-3">House & Planet Details</h3>
+          <div id="d1-details-panel" class="text-xs text-slate-600 space-y-2">
+            <div class="p-3 bg-slate-50 rounded border border-slate-100">
+              <span class="font-semibold text-slate-800">Ascendant (Lagna):</span>
+              <span id="d1-ascendant-detail" class="text-slate-700 ml-1"></span>
+            </div>
+            <div id="d1-planet-inspection" class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DIVISIONAL CHARTS -->
+    <section id="section-divisional-charts" class="tab-content hidden space-y-4">
+      <div class="flex items-center justify-between bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">Parashari Divisional Charts (Vargas)</h2>
+          <p class="text-xs text-slate-500">All 9 requested divisional charts: D1, D2, D3, D7, D9, D10, D12, D30, D60.</p>
+        </div>
+        <select id="varga-selector" onchange="renderSelectedVarga()" class="text-xs border border-slate-300 rounded px-3 py-1.5 focus:outline-none font-semibold text-slate-800">
+          <option value="D1">D1 — Rashi (Natal Chart)</option>
+          <option value="D2">D2 — Hora (Wealth & Resources)</option>
+          <option value="D3">D3 — Drekkana (Siblings & Vitality)</option>
+          <option value="D7">D7 — Saptamsa (Children & Progeny)</option>
+          <option value="D9" selected>D9 — Navamsa (Marriage & Dharma)</option>
+          <option value="D10">D10 — Dasamsa (Career & Profession)</option>
+          <option value="D12">D12 — Dwadasamsa (Parents & Ancestry)</option>
+          <option value="D30">D30 — Trimsamsa (Misfortune & Obstacles)</option>
+          <option value="D60">D60 — Shashtiamsa (Subtle Past Karma)</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col items-center">
+          <h3 id="varga-title" class="font-bold text-slate-800 text-sm mb-3">D9 Navamsa Chart</h3>
+          <div id="varga-chart-container" class="w-full flex justify-center"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 text-sm mb-2" id="varga-details-header">Divisional Placements</h3>
+          <p class="text-xs text-slate-500 mb-4" id="varga-purpose-desc"></p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b">
+                <tr>
+                  <th class="py-2 px-3">Graha</th>
+                  <th class="py-2 px-3">Divisional Sign</th>
+                  <th class="py-2 px-3">Divisional House</th>
+                  <th class="py-2 px-3">Base Nirayana Longitude</th>
+                </tr>
+              </thead>
+              <tbody id="varga-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. HOUSE SYSTEMS -->
+    <section id="section-house-systems" class="tab-content hidden space-y-6">
+      <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-800 mb-1">House Systems Comparative Analysis</h2>
+        <p class="text-xs text-slate-500 mb-4">Comparing Placidus (Kacha Tables / Swiss Ephemeris), Shri Pati Paddhati (Sripati), and Bhava Chalit.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h3 class="font-semibold text-xs text-slate-700 uppercase tracking-wider mb-2">1. Placidus Cusps (Sayana & Nirayana)</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b">
+                  <tr>
+                    <th class="py-2 px-2.5">House</th>
+                    <th class="py-2 px-2.5">Sayana (Tropical)</th>
+                    <th class="py-2 px-2.5">Nirayana (Lahiri)</th>
+                    <th class="py-2 px-2.5">Sign</th>
+                  </tr>
+                </thead>
+                <tbody id="placidus-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-semibold text-xs text-slate-700 uppercase tracking-wider mb-2">2. Shri Pati Paddhati (Bhava Madhyas & Sandhis)</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b">
+                  <tr>
+                    <th class="py-2 px-2.5">Bhava</th>
+                    <th class="py-2 px-2.5">Madhya (Center)</th>
+                    <th class="py-2 px-2.5">Sandhi (End Border)</th>
+                    <th class="py-2 px-2.5">Span</th>
+                  </tr>
+                </thead>
+                <tbody id="sripati-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CHANDRA KUNDLI -->
+    <section id="section-chandra-kundli" class="tab-content hidden space-y-4">
+      <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">Chandra Kundli (Moon Chart)</h2>
+          <p class="text-xs text-slate-500">Houses indexed taking the Moon's Rashi as House 1 (Chandra Lagna). Essential traditional perspective for mental and emotional tendencies.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col items-center">
+          <div id="chandra-chart-container" class="w-full flex justify-center"></div>
+        </div>
+        <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 text-sm mb-3">Chandra Lagna & Planetary Alignments</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b">
+                <tr>
+                  <th class="py-2 px-3">Graha</th>
+                  <th class="py-2 px-3">House from Moon</th>
+                  <th class="py-2 px-3">Rashi</th>
+                  <th class="py-2 px-3">Nirayana Longitude</th>
+                </tr>
+              </thead>
+              <tbody id="chandra-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. PLANETARY POSITIONS -->
+    <section id="section-planetary-positions" class="tab-content hidden space-y-4">
+      <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Detailed Sidereal Planetary Coordinates</h2>
+            <p class="text-xs text-slate-500">Calculated with Swiss Ephemeris v2.10 and Lahiri Ayanamsha.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Graha</th>
+                <th class="py-2.5 px-3">Nirayana Longitude</th>
+                <th class="py-2.5 px-3">Tropical (Sayana)</th>
+                <th class="py-2.5 px-3">Rashi</th>
+                <th class="py-2.5 px-3">Deg in Sign</th>
+                <th class="py-2.5 px-3">Nakshatra (Pada)</th>
+                <th class="py-2.5 px-3">Nakshatra Lord</th>
+                <th class="py-2.5 px-3">Sign Lord</th>
+                <th class="py-2.5 px-3">Speed</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">D1 House</th>
+                <th class="py-2.5 px-3">Bhava Chalit</th>
+                <th class="py-2.5 px-3">Dignity</th>
+              </tr>
+            </thead>
+            <tbody id="full-planets-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. UPAGRAHAS -->
+    <section id="section-upagrahas" class="tab-content hidden space-y-4">
+      <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-800 mb-1">Traditional Upagrahas & Auxiliary Calculated Points</h2>
+        <p class="text-xs text-slate-500 mb-4">All 10 requested traditional points: Dhuma, Vyatipaata, Parivesha, Indrachaapa, Upaketu, Kaala, Mrityu, Arthaprahaara, Maandi, and Gulika.</p>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Upagraha</th>
+                <th class="py-2.5 px-3">Classification</th>
+                <th class="py-2.5 px-3">Nirayana Longitude</th>
+                <th class="py-2.5 px-3">Rashi</th>
+                <th class="py-2.5 px-3">Deg in Sign</th>
+                <th class="py-2.5 px-3">Nakshatra (Pada)</th>
+                <th class="py-2.5 px-3">House</th>
+                <th class="py-2.5 px-3">Mathematical Formula</th>
+                <th class="py-2.5 px-3">Traditional Astrological Significance</th>
+              </tr>
+            </thead>
+            <tbody id="upagrahas-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. HOUSE ANALYSIS & REMEDIES (MANDATORY 8 COLUMNS) -->
+    <section id="section-house-analysis" class="tab-content hidden space-y-6">
+      <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-3 border-b pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Integrated House-wise Astrological Interpretation</h2>
+            <p class="text-xs text-slate-500">Rigorous 8-column Parashari analysis integrating D1, D9 Navamsa, Chandra Kundli, Relevant Divisional Charts, and Upagrahas. The final column is mandatory: <b>Recommendations / Remedies</b>.</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border border-slate-200">
+            <thead class="bg-slate-900 text-white font-semibold">
+              <tr>
+                <th class="py-3 px-2.5 w-[11%]">1. Life Area / House</th>
+                <th class="py-3 px-2.5 w-[12%]">2. D1 Analysis</th>
+                <th class="py-3 px-2.5 w-[12%]">3. D9 / Supporting</th>
+                <th class="py-3 px-2.5 w-[11%]">4. Chandra Analysis</th>
+                <th class="py-3 px-2.5 w-[11%]">5. Relevant Varga</th>
+                <th class="py-3 px-2.5 w-[11%]">6. Upagraha Impact</th>
+                <th class="py-3 px-2.5 w-[15%]">7. Overall Reading</th>
+                <th class="py-3 px-2.5 w-[17%] bg-amber-900/90 text-amber-200">8. Recommendations / Remedies</th>
+              </tr>
+            </thead>
+            <tbody id="house-analysis-table-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. CALCULATION DETAILS & AUDIT -->
+    <section id="section-calculation-details" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm max-w-4xl mx-auto space-y-6">
+        <div>
+          <h2 class="text-base font-bold text-slate-800 mb-1">Technical Calculation Audit & Astronomical Settings</h2>
+          <p class="text-xs text-slate-500">Full audit trail documenting the exact equations, constants, and coordinate transformations used.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs" id="audit-details-grid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="p-4 bg-slate-50 rounded border border-slate-200 text-xs space-y-2">
+          <h3 class="font-bold text-slate-800">Preserved Constants & Formulas Documentation:</h3>
+          <p class="text-slate-600 leading-relaxed">
+            <b>1. Internal Correction Factor (1.002738):</b> The ratio of the mean solar day to sidereal time interval (1 mean solar day = 24h 03m 56.555s sidereal time = 1.0027379... units).
+          </p>
+          <p class="text-slate-600 leading-relaxed">
+            <b>2. Place Correction Factor (0.0001825):</b> Traditional longitudinal acceleration correction for meridian transit (0.0001825 hours per degree east of Greenwich = 0.657 seconds/deg, equating to 9.856 seconds per 15 degrees of longitude).
+          </p>
+          <p class="text-slate-600 leading-relaxed">
+            <b>3. Rajesh R. Kacha Tables of Houses:</b> Part 1 (0° to 36° N) and Part 2 (36° to 66° N). Mean obliquity of ecliptic: 23°27'. Tabulated Sayana longitudes are converted to Nirayana sidereal by subtracting Lahiri Ayanamsha once.
+          </p>
+          <p class="text-slate-600 leading-relaxed">
+            <b>4. Swiss Ephemeris Integration:</b> C-core v2.10.03 utilizing high-precision Moshier/SE1 ephemeris models for all grahas and nodes.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    <p>Nirayana Kundli & Vedic Astrology Calculation Suite • Built with Swiss Ephemeris & Lahiri Ayanamsha • All calculations verified.</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
