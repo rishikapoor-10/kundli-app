@@ -21,6 +21,36 @@
       background-color: var(--bg-warm);
       color: #1E293B;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* Subtle sacred Vedic watermark layer (Om, Swastik, Kundli & Lal Kitab motifs) */
+    .vedic-bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      opacity: 0.055;
+      color: #92400E;
+      font-family: Georgia, serif;
+      user-select: none;
+    }
+    .vedic-bg-layer span, .vedic-bg-layer svg {
+      position: absolute;
+    }
+    main, header, footer, .bg-white.border-b {
+      position: relative;
+      z-index: 1;
+    }
+    /* Prevent table text overlapping */
+    table {
+      border-collapse: collapse;
+    }
+    table th, table td {
+      vertical-align: top;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
     }
     .kundli-grid {
       position: relative;
@@ -61,6 +91,35 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- Subtle Sacred Vedic Background Watermarks (Om, Swastik, Kundli & Lal Kitab) -->
+  <div class="vedic-bg-layer" aria-hidden="true">
+    <span style="top:6%; left:4%; font-size:96px; transform:rotate(-12deg);">ॐ</span>
+    <span style="top:14%; right:6%; font-size:84px; transform:rotate(10deg);">卐</span>
+    <span style="top:42%; left:2%; font-size:78px; transform:rotate(8deg);">卐</span>
+    <span style="top:48%; right:3%; font-size:108px; transform:rotate(-8deg);">ॐ</span>
+    <span style="bottom:14%; left:7%; font-size:92px; transform:rotate(-6deg);">ॐ</span>
+    <span style="bottom:10%; right:8%; font-size:80px; transform:rotate(12deg);">卐</span>
+    <!-- Subtle Kundli Book / Lal Kitab SVG watermark top-center-right -->
+    <svg width="110" height="110" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.2" style="top:26%; right:14%; transform:rotate(9deg);">
+      <rect x="18" y="12" width="64" height="76" rx="4" />
+      <line x1="28" y1="12" x2="28" y2="88" />
+      <rect x="36" y="26" width="38" height="38" />
+      <line x1="36" y1="26" x2="74" y2="64" />
+      <line x1="74" y1="26" x2="36" y2="64" />
+      <polygon points="55,26 74,45 55,64 36,45" />
+      <text x="55" y="80" font-size="8" text-anchor="middle" fill="currentColor" stroke="none">लाल किताब</text>
+    </svg>
+    <!-- Subtle Kundli Scroll / Book SVG watermark bottom-left -->
+    <svg width="120" height="120" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2" style="bottom:28%; left:14%; transform:rotate(-10deg);">
+      <rect x="16" y="14" width="68" height="72" rx="4" />
+      <line x1="26" y1="14" x2="26" y2="86" />
+      <circle cx="55" cy="46" r="18" />
+      <polygon points="55,28 70,56 40,56" />
+      <polygon points="55,64 70,36 40,36" />
+      <text x="55" y="78" font-size="7.5" text-anchor="middle" fill="currentColor" stroke="none">कुंडली</text>
+    </svg>
+  </div>
+
   <!-- Header -->
   <header class="bg-[#0F172A] text-white border-b border-amber-600/30 sticky top-0 z-50 shadow-md">
     <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -97,6 +156,8 @@
       <button onclick="switchTab('chandra-kundli')" id="tab-chandra-kundli" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Chandra Kundli</button>
       <button onclick="switchTab('planetary-positions')" id="tab-planetary-positions" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Planetary Positions</button>
       <button onclick="switchTab('upagrahas')" id="tab-upagrahas" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Upagrahas (10)</button>
+      <button onclick="switchTab('dasha-predictions')" id="tab-dasha-predictions" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Dasha &amp; Predictions</button>
+      <button onclick="switchTab('yogas')" id="tab-yogas" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Yogas &amp; Nabhasa</button>
       <button onclick="switchTab('house-analysis')" id="tab-house-analysis" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">House Analysis & Remedies</button>
       <button onclick="switchTab('calculation-details')" id="tab-calculation-details" class="tab-link px-3 py-2 text-slate-600 hover:text-slate-900">Calculation Audit</button>
     </div>
@@ -117,7 +178,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
-              <input type="text" id="input-name" required value="Aditya Varma" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+              <input type="text" id="input-name" required value="Rakesh Kapoor" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
@@ -130,25 +191,29 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth (YYYY-MM-DD) *</label>
-              <input type="date" id="input-dob" required value="1992-08-14" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+              <input type="date" id="input-dob" required value="1972-04-13" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Time of Birth (HH:MM:SS) *</label>
-              <input type="time" step="1" id="input-tob" required value="07:15:00" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+              <input type="time" step="1" id="input-tob" required value="11:42:00" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
             </div>
             <div class="md:col-span-2">
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Place of Birth *</label>
-              <input type="text" id="input-place" required value="Mumbai, Maharashtra, India" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Place of Birth * <span class="font-normal text-slate-400">(type any city to auto-fill lat/lon)</span></label>
+              <div class="flex gap-2">
+                <input type="text" id="input-place" required value="Mumbai, Chowpatti, Maharashtra, India" class="flex-1 px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+                <button type="button" onclick="autoLookupCity()" class="bg-teal-700 hover:bg-teal-800 text-white px-3 py-2 rounded text-xs font-semibold whitespace-nowrap">Lookup Coords</button>
+              </div>
+              <span id="geocode-status" class="text-[10px] text-teal-700 mt-0.5 block"></span>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Latitude (Decimal Degrees, -90 to +90) *</label>
-              <input type="number" step="0.0001" id="input-lat" required value="18.9220" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
-              <span id="lat-dms" class="text-[10px] text-slate-400 mt-0.5 block">18° 55' 19" N</span>
+              <input type="number" step="0.0001" id="input-lat" required value="18.9543" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+              <span id="lat-dms" class="text-[10px] text-slate-400 mt-0.5 block">18° 57' 15" N</span>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Longitude (Decimal Degrees, -180 to +180) *</label>
-              <input type="number" step="0.0001" id="input-lon" required value="72.8347" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
-              <span id="lon-dms" class="text-[10px] text-slate-400 mt-0.5 block">72° 50' 05" E</span>
+              <input type="number" step="0.0001" id="input-lon" required value="72.8128" class="w-full px-3 py-2 border border-slate-300 rounded text-sm focus:ring-1 focus:ring-amber-500 focus:outline-none">
+              <span id="lon-dms" class="text-[10px] text-slate-400 mt-0.5 block">72° 48' 46" E</span>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Historical Time Zone (IANA) *</label>
@@ -444,6 +509,48 @@
             <tbody id="upagrahas-table-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- 8B. VIMSHOTTARI DASHA & 5-7 YEAR PREDICTIVE ANALYSIS -->
+    <section id="section-dasha-predictions" class="tab-content hidden space-y-6">
+      <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Vimshottari Dasha &amp; 5–7 Year Predictive Blocks</h2>
+            <p class="text-xs text-slate-500">Personalized predictions combining Dasha/Antardasha + Shodashvarga (D1–D30) + Upagrahas (Gulika/Maandi) + Yogas.</p>
+          </div>
+          <div id="dasha-current-badge" class="bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded text-xs font-bold"></div>
+        </div>
+        <div id="dasha-summary-meta" class="text-xs text-slate-600 mb-4"></div>
+        <div id="dasha-blocks-container" class="space-y-4"></div>
+      </div>
+
+      <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-800 mb-3">Complete 120-Year Vimshottari Mahadasha Timeline</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="py-2 px-3">Mahadasha Lord</th>
+                <th class="py-2 px-3">Start Date</th>
+                <th class="py-2 px-3">End Date</th>
+                <th class="py-2 px-3">Duration (Yrs)</th>
+                <th class="py-2 px-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="dasha-mahadasha-table" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8C. YOGAS & NABHASA YOGAS -->
+    <section id="section-yogas" class="tab-content hidden space-y-4">
+      <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-800 mb-1">Detected Yogas &amp; Nabhasa Yogas</h2>
+        <p class="text-xs text-slate-500 mb-4">Pancha Mahapurusha, Raja, Dhana, Viparita Raja, Neecha Bhanga, Kuja Dosha, and classical Parashari Nabhasa Yogas.</p>
+        <div id="yogas-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
     </section>
 

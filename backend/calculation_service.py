@@ -27,6 +27,9 @@ from backend.additional_houses import (
 )
 from backend.upagrahas import compute_all_upagrahas, get_nakshatra_info
 from backend.interpretations import generate_interpretation_report
+from backend.vimshottari_dasha import compute_vimshottari_dasha
+from backend.yogas import detect_all_yogas
+from backend.dasha_predictions import generate_dasha_predictions
 
 
 def calculate_full_kundli(
@@ -186,6 +189,18 @@ def calculate_full_kundli(
     report_rows = generate_interpretation_report(
         planets_data, nirayana_cusps, divisional_charts, chandra_res, upagrahas_data, bhava_chalit_res
     )
+
+    # 11b. Vimshottari Dasha System (120-year Mahadasha + Antardasha + 5-7 year blocks)
+    vimshottari_data = compute_vimshottari_dasha(moon_lon, local_dt)
+
+    # 11c. Classical & Nabhasa Yogas
+    asc_r_idx_for_yoga = int(ascendant_nirayana // 30)
+    yogas_list = detect_all_yogas(planets_data, asc_r_idx_for_yoga)
+
+    # 11d. Personalized 5-7 Year Predictive Analysis (using Dasha + Vargas + Upagrahas + Yogas)
+    dasha_predictions = generate_dasha_predictions(
+        planets_data, asc_r_idx_for_yoga, divisional_charts, upagrahas_data, vimshottari_data, yogas_list
+    )
     
     # 12. Compile technical calculation metadata for audit trail
     calc_meta = {
@@ -238,5 +253,8 @@ def calculate_full_kundli(
         "bhava_chalit": bhava_chalit_res,
         "chandra_kundli": chandra_res,
         "upagrahas": upagrahas_data,
-        "interpretation_report": report_rows
+        "interpretation_report": report_rows,
+        "vimshottari_dasha": vimshottari_data,
+        "yogas": yogas_list,
+        "dasha_predictions": dasha_predictions
     }

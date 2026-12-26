@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from backend.calculation_service import calculate_full_kundli
 from backend.pdf_exporter import generate_pdf_report
+from backend.geocoder import lookup_city
 
 
 app = FastAPI(
@@ -170,6 +171,14 @@ def export_csv():
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=kundli_data.csv"}
     )
+
+
+@app.get("/api/geocode")
+def geocode_city(q: str):
+    result = lookup_city(q)
+    if not result:
+        raise HTTPException(status_code=404, detail=f"Could not find coordinates for '{q}'.")
+    return {"status": "success", "data": result}
 
 
 @app.get("/api/health")

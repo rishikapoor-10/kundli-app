@@ -49,9 +49,44 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   lucide.createIcons();
+  // Allow auto-geocoding on Enter or blur in Place field
+  const placeInput = document.getElementById("input-place");
+  if (placeInput) {
+    placeInput.addEventListener("change", () => autoLookupCity());
+  }
   // Auto-calculate default chart on load
   submitBirthDetails();
 });
+
+// Auto-lookup city latitude/longitude/timezone
+async function autoLookupCity() {
+  const q = (document.getElementById("input-place").value || "").trim();
+  const statusEl = document.getElementById("geocode-status");
+  if (!q) return;
+  statusEl.innerText = "Looking up coordinates...";
+  try {
+    const resp = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+    if (!resp.ok) {
+      statusEl.innerText = "City not found automatically — enter lat/lon manually.";
+      return;
+    }
+    const res = await resp.json();
+    if (res.status === "success" && res.data) {
+      const d = res.data;
+      document.getElementById("input-lat").value = d.latitude;
+      document.getElementById("input-lon").value = d.longitude;
+      document.getElementById("lat-dms").innerText = toDMS(d.latitude, true);
+      document.getElementById("lon-dms").innerText = toDMS(d.longitude, false);
+      const tzSelect = document.getElementById("input-tz");
+      if (tzSelect && Array.from(tzSelect.options).some(o => o.value === d.timezone)) {
+        tzSelect.value = d.timezone;
+      }
+      statusEl.innerText = `Matched: ${d.name} (${d.latitude}, ${d.longitude}) [${d.source}]`;
+    }
+  } catch (e) {
+    statusEl.innerText = "Lookup unavailable — enter lat/lon manually.";
+  }
+}
 
 // Submit form & call API
 async function submitBirthDetails() {
@@ -96,9 +131,79 @@ function renderAllViews(data) {
   renderChandraKundli(data);
   renderPlanetaryTable(data);
   renderUpagrahasTable(data);
+  renderDashaAndPredictions(data);
+  renderYogas(data);
   renderHouseAnalysisTable(data);
   renderAuditDetails(data);
   lucide.createIcons();
+}
+
+// 7B. Vimshottari Dasha & 5-7 Year Predictive Blocks
+function renderDashaAndPredictions(data) {
+  const dasha = data.vimshottari_dasha;
+  if (!dasha) return;
+
+  const badge = document.getElementById("dasha-current-badge");
+  if (badge) {
+    badge.innerText = `Active: ${dasha.current_mahadasha} MD / ${dasha.current_antardasha} AD (${dasha.current_period_range})`;
+  }
+  const meta = document.getElementById("dasha-summary-meta");
+  if (meta) {
+    meta.innerText = `Birth Nakshatra: ${dasha.birth_nakshatra} (Lord: ${dasha.birth_nakshatra_lord}) • Balance at Birth: ${dasha.balance_at_birth_years} years • Reference Date: ${dasha.reference_date}`;
+  }
+
+  const blocksContainer = document.getElementById("dasha-blocks-container");
+  if (blocksContainer && data.dasha_predictions) {
+    blocksContainer.innerHTML = data.dasha_predictions.map(block => `
+      <div class="border border-slate-200 rounded-lg overflow-hidden">
+        <div class="bg-slate-900 text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-sm">Block: ${block.block}</span>
+          <span class="text-[11px] text-amber-300 font-mono">${block.dasha_sequence}</span>
+        </div>
+        <div class="divide-y divide-slate-100">
+          ${block.items.map(it => `
+            <div class="px-4 py-2.5 grid grid-cols-1 md:grid-cols-4 gap-2 text-xs hover:bg-slate-50">
+              <div class="font-bold text-slate-800">${it.area}</div>
+              <div class="md:col-span-3 text-slate-700 leading-relaxed">${it.prediction}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  const mTable = document.getElementById("dasha-mahadasha-table");
+  if (mTable && dasha.mahadashas) {
+    mTable.innerHTML = dasha.mahadashas.map(m => `
+      <tr class="${m.is_current ? 'bg-amber-50 font-semibold' : 'hover:bg-slate-50'}">
+        <td class="py-2 px-3 text-slate-900">${m.lord}</td>
+        <td class="py-2 px-3 font-mono">${m.start_date}</td>
+        <td class="py-2 px-3 font-mono">${m.end_date}</td>
+        <td class="py-2 px-3">${m.duration_years}</td>
+        <td class="py-2 px-3">${m.is_current ? '<span class="bg-amber-200 text-amber-900 px-2 py-0.5 rounded text-[10px] font-bold">Active Now</span>' : '—'}</td>
+      </tr>
+    `).join("");
+  }
+}
+
+// 7C. Yogas & Nabhasa Yogas
+function renderYogas(data) {
+  const grid = document.getElementById("yogas-grid");
+  if (!grid || !data.yogas) return;
+  if (data.yogas.length === 0) {
+    grid.innerHTML = `<p class="text-xs text-slate-500">No major classical yogas flagged.</p>`;
+    return;
+  }
+  grid.innerHTML = data.yogas.map(y => `
+    <div class="p-3.5 rounded-lg border ${y.category.includes('Dosha') ? 'border-red-200 bg-red-50/40' : y.category.includes('Nabhasa') ? 'border-teal-200 bg-teal-50/40' : 'border-amber-200 bg-amber-50/40'}">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <span class="font-bold text-slate-900 text-sm">${y.name}</span>
+        <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${y.category.includes('Dosha') ? 'bg-red-100 text-red-800' : y.category.includes('Nabhasa') ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-900'}">${y.category}</span>
+      </div>
+      <div class="text-[11px] font-medium text-slate-600 mb-1">${y.planets}</div>
+      <div class="text-xs text-slate-700 leading-snug">${y.effect}</div>
+    </div>
+  `).join("");
 }
 
 // 1. Overview cards
@@ -251,10 +356,10 @@ function renderHouseSystems(data) {
     const rIdx = Math.floor(nVal / 30);
     return `
       <tr class="hover:bg-slate-50">
-        <td class="py-1.5 px-2.5 font-bold text-slate-800">Cusp ${h}</td>
-        <td class="py-1.5 px-2.5 font-mono text-slate-600">${sVal.toFixed(2)}°</td>
-        <td class="py-1.5 px-2.5 font-mono font-semibold text-amber-700">${nVal.toFixed(2)}°</td>
-        <td class="py-1.5 px-2.5 text-slate-700">${rashiNames[rIdx]} ${(nVal % 30).toFixed(1)}°</td>
+        <td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">Cusp ${h}</td>
+        <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${sVal.toFixed(2)}°</td>
+        <td class="py-2 px-3 font-mono font-semibold text-amber-700 whitespace-nowrap">${nVal.toFixed(2)}°</td>
+        <td class="py-2 px-3 text-slate-700 whitespace-nowrap">${rashiNames[rIdx]} ${(nVal % 30).toFixed(1)}°</td>
       </tr>
     `;
   }).join("");
@@ -271,10 +376,10 @@ function renderHouseSystems(data) {
     const span = ((sVal - prevSandhi + 360) % 360).toFixed(1);
     return `
       <tr class="hover:bg-slate-50">
-        <td class="py-1.5 px-2.5 font-bold text-slate-800">Bhava ${h}</td>
-        <td class="py-1.5 px-2.5 font-mono font-semibold text-teal-700">${mVal.toFixed(2)}°</td>
-        <td class="py-1.5 px-2.5 font-mono text-slate-600">${sVal.toFixed(2)}°</td>
-        <td class="py-1.5 px-2.5 text-slate-500">${span}°</td>
+        <td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">Bhava ${h}</td>
+        <td class="py-2 px-3 font-mono font-semibold text-teal-700 whitespace-nowrap">${mVal.toFixed(2)}°</td>
+        <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${sVal.toFixed(2)}°</td>
+        <td class="py-2 px-3 text-slate-500 whitespace-nowrap">${span}°</td>
       </tr>
     `;
   }).join("");
@@ -451,11 +556,16 @@ function renderNorthIndianSVG(containerId, planets, ascRashiIdx, size = 380) {
     // Rashi number badge
     occupantsSVG += `<text x="${cfg.rashiNumPos.x}" y="${cfg.rashiNumPos.y}" class="kundli-hnum">${rashiNum}</text>`;
 
-    // Planet labels
+    // Planet labels stacked cleanly so multiple planets never overlap
     const pl = houseOccupants[h];
     if (pl && pl.length > 0) {
-      const plLabels = pl.map(p => `${p.name.substring(0, 2)}${p.is_retrograde ? '(R)' : ''}`).join(" ");
-      occupantsSVG += `<text x="${cfg.cx}" y="${cfg.cy}" class="kundli-planet">${plLabels}</text>`;
+      const lineHeight = 13;
+      const startY = cfg.cy - ((pl.length - 1) * lineHeight) / 2;
+      pl.forEach((p, idx) => {
+        const degStr = (p.degree_in_rashi !== undefined) ? ` ${Math.floor(p.degree_in_rashi)}°` : "";
+        const label = `${p.name.substring(0, 2)}${p.is_retrograde ? '(R)' : ''}${degStr}`;
+        occupantsSVG += `<text x="${cfg.cx}" y="${startY + idx * lineHeight}" class="kundli-planet" text-anchor="middle" dominant-baseline="middle">${label}</text>`;
+      });
     }
   }
 
